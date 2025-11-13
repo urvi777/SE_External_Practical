@@ -1,0 +1,51 @@
+version: "3.8"
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: mern_fitness_mongo
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=fitness
+    ports:
+      - "27017:27017"     # optional: expose for local DB tools
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: mern_fitness_backend
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      # this MONGO_URI points to the mongo service internal name
+      - MONGO_URI=mongodb://mongo:27017/fitness
+    depends_on:
+      - mongo
+    ports:
+      - "5000:5000"
+    networks:
+      - mern-net
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile      # update if frontend Dockerfile path differs
+    container_name: mern_fitness_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"    # host:container (NGINX serves on 80)
+    networks:
+      - mern-net
+
+volumes:
+  mongo-data:
+
+networks:
+  mern-net:
+    driver: bridge
